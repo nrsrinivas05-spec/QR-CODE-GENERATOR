@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>⚡ Pro QR Code Generator</title>
+  <style>
+    :root{--gap:10px}
+    body {
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+      color: #fff;
+      min-height:100vh;
+      margin:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    body.light { background:#f5f5f5; color:#333; }
+    .container{
+      width:520px;
+      max-width:100%;
+      background:rgba(255,255,255,0.06);
+      padding:18px;
+      border-radius:14px;
+      box-shadow:0 0 30px rgba(2,6,23,0.6);
+      backdrop-filter: blur(6px);
+    }
+    h2{margin:0 0 12px 0;font-weight:600}
+    .row{display:flex;gap:var(--gap);align-items:center;margin-bottom:10px}
+    .col{flex:1}
+    
+    /* Combined style for input/select to look like one text field */
+    input[type="text"], input[type="number"], textarea, select, input[type="password"], input[type="file"], .select{
+      width:100%;padding:10px;border-radius:8px;border:none;font-size:14px;outline:none;
+      background:rgba(255,255,255,0.1);
+      color:#fff;
+      /* Remove default arrow for custom look, but it's a standard select now */
+      /* -webkit-appearance: none; -moz-appearance: none; appearance: none; background-image: none; */ 
+    }
+    
+    textarea{height:64px;resize:vertical}
+    label{font-size:13px;display:block;margin-bottom:6px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    button{width:100%;padding:10px;border-radius:10px;border:none;cursor:pointer;background:#28a745;color:#fff;transition:background 0.2s}
+    button:hover{background:#218838}
+    .secondary{background:#1976d2}
+    .secondary:hover{background:#115bb9}
+    .small-btn{padding:8px;font-size:13px}
+    #previewWrap{display:flex;justify-content:center;margin-top:12px}
+    canvas{border-radius:10px;background:#fff;display:block}
+    .btn-row{display:flex;gap:8px;margin-top:10px}
+    .btn-row button{flex:1;background:#0d6efd}
+    .btn-row button:hover{background:#0b5ed7}
+    .muted{font-size:12px;color:rgba(255,255,255,0.75)}
+    .field-row{display:flex;gap:10px}
+    .field-row > *{flex:1}
+    .hidden{display:none}
+    .small{font-size:12px;padding:6px 8px}
+    .note{font-size:12px;color:rgba(255,255,255,0.8);margin-top:6px}
+
+    body.light .container{
+        background:rgba(255,255,255,0.9);
+        box-shadow:0 10px 30px rgba(0,0,0,0.1);
+    }
+    body.light input[type="text"], body.light input[type="number"], body.light textarea, body.light select, body.light input[type="password"], body.light input[type="file"], body.light .select{
+      background:#eee;
+      color:#333;
+      border:1px solid #ccc;
+    }
+    body.light label{color:#333;}
+    body.light .muted, body.light .note{color:#666;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>⚡ QR Code Generator </h2>
+
+    <div class="row">
+      <div class="col">
+        <label>Type</label>
+        <select id="qrType">
+          <option value="text">Text</option>
+          <option value="url">URL</option>
+          <option value="email">Email</option>
+          <option value="phone">Phone</option>
+          <option value="wifi">WiFi</option>
+          <option value="vcard">vCard</option>
+        </select>
+      </div>
+
+      <div style="width:120px">
+        <label>Size</label>
+        <select id="qrSize">
+          <option value="200">200 pixel</option>
+          <option value="250" selected>250 pixel</option>
+          <option value="300">300 pixel</option>
+          <option value="400">400 pixel</option>
+          <option value="500">500 pixel</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="typeFields">
+      <label>Input</label>
+      <textarea id="qrInput" placeholder="Enter text, phone number, etc."></textarea>
+    </div>
+    
+    <div id="urlFields" class="hidden">
+      <label>URL</label>
+      <select id="urlInputEdit" class="select">
+        <option value=""selected></option>
+        <option value="https://www.youtube.com">https://www.youtube.com</option>
+        <option value="https://www.github.com">https://www.github.com</option>
+        <option value="http://www.instagram.com">http://www.instagram.com</option>
+      </select>
+    </div>
+
+    <div id="emailFields" class="hidden">
+      <label>Email</label>
+      <select id="emailInputEdit" class="select">
+        <option value=""selected></option>
+        <option value="nrsrinivas05@gmail.com" >nrsrinivas05@gmail.com</option>
+        <option value="lovelybheesma@gmail.com">lovelybheesma@gmail.com</option>
+        <option value="rajeswari63745@gmail.com">rajeswari63745@gmail.com</option>
+      </select>
+    </div>
+
+
+    <div id="wifiFields" class="hidden">
+      <div class="field-row">
+        <div>
+          <label>SSID</label>
+          <input id="wifiSSID" type="text" placeholder="Network name (SSID)">
+        </div>
+        <div>
+          <label>Password</label>
+          <input id="wifiPass" type="password" placeholder="Password">
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Encryption</label>
+          <select id="wifiEnc">
+            <option value="WPA">WPA/WPA2</option>
+            <option value="WEP">WEP</option>
+            <option value="nopass">None</option>
+          </select>
+        </div>
+        <div style="width:120px">
+          <label>Hidden</label>
+          <select id="wifiHidden">
+            <option value="false">No</option>
+            <option value="true">Yes</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="vcardFields" class="hidden">
+      <div class="field-row">
+        <div>
+          <label>Full name</label>
+          <input id="vcName" type="text" placeholder="John Doe">
+        </div>
+        <div>
+          <label>Org</label>
+          <input id="vcOrg" type="text" placeholder="Company/org">
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Phone</label>
+          <input id="vcPhone" type="text" placeholder="+911234567890">
+        </div>
+        <div>
+          <label>Email</label>
+          <input id="vcEmail" type="text" placeholder="name@example.com">
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px" class="row">
+      <div class="col">
+        <label>Error correction</label>
+        <select id="qrEC">
+          <option value="L">L (low)</option>
+          <option value="M" selected>M (medium)</option>
+          <option value="Q">Q</option>
+          <option value="H">H (best for logos)</option>
+        </select>
+      </div>
+      <div style="width:130px">
+        <label>Margin (px)</label>
+        <input id="qrMargin" type="number" min="0" max="50" value="4">
+      </div>
+    </div>
+
+    <div style="margin-top:8px" class="row">
+      <div class="col">
+        <label>Foreground</label>
+        <input id="qrColor" type="color" value="#000000">
+      </div>
+      <div style="width:140px">
+        <label>Background</label>
+        <input id="qrBG" type="color" value="#ffffff">
+      </div>
+    </div>
+
+    <div style="margin-top:8px" class="row">
+      <div class="col">
+        <label>Logo (optional)</label>
+        <input id="logoFile" type="file" accept="image/*">
+      </div>
+      <div style="width:150px">
+        <label>Logo shape</label>
+        <select id="logoShape">
+          <option value="square">Square</option>
+          <option value="circle">Circle</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:8px">
+      <label>Label (optional)</label>
+      <input id="qrLabel" type="text" placeholder="Text under the QR image (optional)">
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1">
+        <button id="generateBtn">Generate QR Code</button>
+      </div>
+      <div style="width:120px">
+        <button id="toggleMode" class="secondary small-btn">🌗 Toggle</button>
+      </div>
+    </div>
+
+    <div id="previewWrap" class="muted hidden">
+      <canvas id="qrCanvas"></canvas>
+    </div>
+
+    <div id="controls" class="hidden">
+      <div class="btn-row">
+        <button onclick="downloadImage('png')">Download PNG</button>
+        <button onclick="downloadImage('jpg')">Download JPG</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button onclick="downloadImage('webp')">Download WEBP</button>
+        <button onclick="downloadSVG()">Download SVG</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button onclick="downloadPDF()">Download PDF</button>
+        <button onclick="copyImageToClipboard()">Copy Image</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button onclick="copyText()">Copy Data</button>
+        <button onclick="resetAll()" class="secondary">Reset</button>
+      </div>
+      <p class="note">Tip: If you add a logo, use Error Correction H for better scannability.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+  // Helper: wait for image load
+  function loadImage(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => res(img);
+      img.onerror = (e) => rej(e);
+      img.src = src;
+    });
+  }
+
+  // DOM refs
+  const qrType = document.getElementById('qrType');
+  const typeFields = document.getElementById('typeFields');
+  const qrInput = document.getElementById('qrInput');
+  const wifiFields = document.getElementById('wifiFields');
+  const wifiSSID = document.getElementById('wifiSSID');
+  const wifiPass = document.getElementById('wifiPass');
+  const wifiEnc = document.getElementById('wifiEnc');
+  const wifiHidden = document.getElementById('wifiHidden');
+  const vcardFields = document.getElementById('vcardFields');
+  const vcName = document.getElementById('vcName');
+  const vcOrg = document.getElementById('vcOrg');
+  const vcPhone = document.getElementById('vcPhone');
+  const vcEmail = document.getElementById('vcEmail');
+  
+  // New DOM refs for URL/Email (now standard selects)
+  const urlFields = document.getElementById('urlFields');
+  const urlInputEdit = document.getElementById('urlInputEdit');
+  const emailFields = document.getElementById('emailFields');
+  const emailInputEdit = document.getElementById('emailInputEdit');
+
+  const qrSize = document.getElementById('qrSize');
+  const qrEC = document.getElementById('qrEC');
+  const qrMargin = document.getElementById('qrMargin');
+  const qrColor = document.getElementById('qrColor');
+  const qrBG = document.getElementById('qrBG');
+
+  const logoFile = document.getElementById('logoFile');
+  const logoShape = document.getElementById('logoShape');
+  const qrLabel = document.getElementById('qrLabel');
+
+  const generateBtn = document.getElementById('generateBtn');
+  const toggleMode = document.getElementById('toggleMode');
+
+  const previewWrap = document.getElementById('previewWrap');
+  const qrCanvas = document.getElementById('qrCanvas');
+  const controls = document.getElementById('controls');
+
+  let lastDataURL = null;
+
+  // The custom 'makeSelectEditable' function has been removed.
+  // The dropdowns are now standard <select> elements and are only selectable.
+
+  // Show/hide fields based on type
+  function updateTypeFields() {
+    const t = qrType.value;
+    wifiFields.classList.add('hidden');
+    vcardFields.classList.add('hidden');
+    urlFields.classList.add('hidden'); 
+    emailFields.classList.add('hidden'); 
+    typeFields.classList.add('hidden'); // Default hide generic input wrapper
+    qrInput.classList.add('hidden'); // Hide generic textarea
+
+    if (t === 'wifi') {
+      wifiFields.classList.remove('hidden');
+    } else if (t === 'vcard') {
+      vcardFields.classList.remove('hidden');
+    } else if (t === 'url') {
+      urlFields.classList.remove('hidden');
+    } else if (t === 'email') {
+      emailFields.classList.remove('hidden');
+    } else {
+      typeFields.classList.remove('hidden');
+      qrInput.placeholder = t === 'phone' ? 'e.g., tel:+911234567890' : 'Enter text';
+      qrInput.classList.remove('hidden');
+    }
+  }
+
+  qrType.addEventListener('change', updateTypeFields);
+  updateTypeFields();
+
+  function escapeSemicolons(s = '') {
+    return String(s).replace(/;/g, '\\;');
+  }
+  function escapeNewlines(s = '') {
+    return String(s).replace(/\n/g, '\\n');
+  }
+
+  function formattedValue() {
+    const t = qrType.value;
+    
+    if (t === 'wifi') {
+      const ssid = wifiSSID.value.trim();
+      if (!ssid) return '';
+      const pass = wifiPass.value;
+      const enc = wifiEnc.value;
+      const hidden = wifiHidden.value === 'true';
+      const P = enc === 'nopass' ? '' : `;P:${escapeSemicolons(pass)}`;
+      const T = enc === 'nopass' ? '' : `T:${enc};`;
+      const H = hidden ? ';H:true' : '';
+      return `WIFI:${T}S:${escapeSemicolons(ssid)}${P}${H};;`;
+    }
+    
+    if (t === 'vcard') {
+      const fn = vcName.value.trim();
+      const org = vcOrg.value.trim();
+      const tel = vcPhone.value.trim();
+      const email = vcEmail.value.trim();
+      return [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        fn ? `FN:${escapeNewlines(fn)}` : '',
+        org ? `ORG:${escapeNewlines(org)}` : '',
+        tel ? `TEL:${escapeNewlines(tel)}` : '',
+        email ? `EMAIL:${escapeNewlines(email)}` : '',
+        'END:VCARD'
+      ].filter(Boolean).join('\n');
+    }
+    
+    if (t === 'url') {
+        // Read the *selected* value from the standard select list
+        const url = urlInputEdit.value.trim();
+        return url; 
+    }
+    
+    if (t === 'email') {
+        // Read the *selected* value from the standard select list
+        const email = emailInputEdit.value.trim();
+        return `mailto:${email}`; // Prefix with mailto:
+    }
+
+    const raw = qrInput.value.trim();
+    if (!raw) return '';
+    
+    if (t === 'phone') {
+      return `tel:${raw}`;
+    }
+    
+    return raw;
+  }
+
+  // --- FIXED generateQR ---
+  async function generateQR() {
+    const data = formattedValue();
+    if (!data) {
+      alert('Please enter required information for the selected QR type.');
+      return;
+    }
+
+    const desiredSize = parseInt(qrSize.value, 10) || 250;
+    const margin = parseInt(qrMargin.value, 10) || 4;
+    const ec = qrEC.value || 'M';
+    const fg = qrColor.value || '#000000';
+    const bg = qrBG.value || '#ffffff';
+
+    const dpr = window.devicePixelRatio || 1;
+    const pixelSize = Math.round(desiredSize * dpr);
+
+    const qroptions = {
+      errorCorrectionLevel: ec,
+      width: pixelSize,
+      margin: Math.max(0, Math.round(margin * dpr)),
+      color: { dark: fg, light: bg }
+    };
+
+    try {
+      const qrDataUrl = await QRCode.toDataURL(data, qroptions);
+      lastDataURL = qrDataUrl;
+
+      qrCanvas.width = pixelSize;
+      qrCanvas.height = pixelSize;
+      qrCanvas.style.width = desiredSize + 'px';
+      qrCanvas.style.height = desiredSize + 'px';
+
+      const ctx = qrCanvas.getContext('2d');
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,qrCanvas.width, qrCanvas.height);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0,0,qrCanvas.width, qrCanvas.height);
+
+      const imgQR = await loadImage(qrDataUrl);
+      ctx.drawImage(imgQR, 0, 0, qrCanvas.width, qrCanvas.height);
+
+      if (logoFile.files && logoFile.files[0]) {
+        const file = logoFile.files[0];
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const logoImg = await loadImage(objectUrl);
+          const logoRatio = 0.18;
+          const logoPx = Math.round(qrCanvas.width * logoRatio);
+          const x = Math.round((qrCanvas.width - logoPx) / 2);
+          const y = Math.round((qrCanvas.height - logoPx) / 2);
+
+          const padding = Math.round(logoPx * 0.12);
+          const bgW = logoPx + padding * 2;
+          const bgH = logoPx + padding * 2;
+          const bgX = x - padding;
+          const bgY = y - padding;
+
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#ffffff';
+          roundRect(ctx, bgX, bgY, bgW, bgH, Math.round(padding / 2));
+          ctx.fill();
+          if (logoShape.value === 'circle') {
+            ctx.beginPath();
+            ctx.arc(x + logoPx/2, y + logoPx/2, logoPx/2, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+            ctx.drawImage(logoImg, x, y, logoPx, logoPx);
+          } else {
+            ctx.drawImage(logoImg, x, y, logoPx, logoPx);
+          }
+          ctx.restore();
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
+
+      const label = qrLabel.value.trim();
+      if (label) {
+        const fontPx = Math.round(14 * dpr);
+        ctx.font = `${fontPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial`;
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        const y = qrCanvas.height - Math.round(12 * dpr);
+        ctx.fillText(label, qrCanvas.width / 2, y);
+      }
+
+      previewWrap.classList.remove('hidden');
+      controls.classList.remove('hidden');
+
+      return true;
+    } catch (err) {
+      console.error('QR generation error', err);
+      alert('Failed to generate QR: ' + (err && err.message ? err.message : err));
+      return false;
+    }
+  }
+  // --- end generateQR fix ---
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y,   x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x,   y + h, r);
+    ctx.arcTo(x,   y + h, x,   y,   r);
+    ctx.arcTo(x,   y,   x + w, y,   r);
+    ctx.closePath();
+  }
+
+  window.downloadImage = function(format = 'png') {
+    if (!lastDataURL) {
+      alert('Generate the QR first.');
+      return;
+    }
+    const canvas = qrCanvas;
+    const mime = format === 'jpg' ? 'image/jpeg' : (format === 'webp' ? 'image/webp' : 'image/png');
+    const quality = format === 'jpg' ? 0.9 : 1.0;
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        alert('Export failed');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `qr-code.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, mime, quality);
+  };
+
+  window.downloadSVG = function() {
+    if (!lastDataURL) {
+      alert('Generate the QR first');
+      return;
+    }
+    const desiredSize = parseInt(qrSize.value, 10) || 250;
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${desiredSize}" height="${desiredSize}" viewBox="0 0 ${desiredSize} ${desiredSize}">
+  <image href="${lastDataURL}" width="${desiredSize}" height="${desiredSize}" />
+</svg>`;
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "qr-code.svg";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  window.downloadPDF = function() {
+    if (!lastDataURL) {
+      alert('Generate the QR first');
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+    const desiredSize = parseInt(qrSize.value, 10) || 250;
+    const mmSize = desiredSize * 0.264583;
+    const x = 20, y = 20;
+    pdf.addImage(lastDataURL, 'PNG', x, y, mmSize, mmSize);
+    pdf.save('qr-code.pdf');
+  };
+
+  window.copyImageToClipboard = async function() {
+    if (previewWrap.classList.contains('hidden')) {
+      alert('Generate the QR first');
+      return;
+    }
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      alert('Your browser does not fully support copying images to the clipboard.');
+      return;
+    }
+    try {
+      const blob = await new Promise(resolve => qrCanvas.toBlob(resolve, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      alert('QR image copied to clipboard! 📋');
+    } catch (err) {
+      console.warn(err);
+      alert('Failed to copy image. Permissions denied or unsupported format. Try downloading instead.');
+    }
+  };
+
+  window.copyText = function() {
+    const t = formattedValue();
+    if (!t) { alert('Nothing to copy'); return; }
+    navigator.clipboard.writeText(t).then(() => alert('Text copied to clipboard! ✅'), () => alert('Copy failed'));
+  };
+
+  window.resetAll = function() {
+    qrInput.value = '';
+    wifiSSID.value = wifiPass.value = '';
+    vcName.value = vcOrg.value = vcPhone.value = vcEmail.value = '';
+    
+    // Reset new editable fields by setting them to the first option
+    urlInputEdit.value = urlInputEdit.options[0].value;
+    emailInputEdit.value = emailInputEdit.options[0].value;
+    
+    qrLabel.value = '';
+    logoFile.value = '';
+    previewWrap.classList.add('hidden');
+    controls.classList.add('hidden');
+    lastDataURL = null;
+    const ctx = qrCanvas.getContext('2d');
+    ctx.clearRect(0,0,qrCanvas.width, qrCanvas.height);
+    qrCanvas.style.width = '250px';
+    qrCanvas.style.height = '250px';
+    qrCanvas.width = 0;
+    qrCanvas.height = 0;
+  };
+
+  generateBtn.addEventListener('click', () => generateQR());
+  toggleMode.addEventListener('click', () => document.body.classList.toggle('light'));
+  qrType.addEventListener('change', updateTypeFields);
+  qrInput.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.key === 'Enter') generateQR();
+  });
+  vcName.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateQR();
+  });
+  </script>
+</body>
+</html>
